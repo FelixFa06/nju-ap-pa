@@ -652,14 +652,23 @@ bool HostSession::apply_play(int seat, const std::string& cards_text,
                 fail(seat, "that combination does not match the table");
                 return false;
             }
-            chosen_color = parse_color(color_text);
-            if (chosen_color == 0) {
+            if (color_text.empty()) {
                 fail(seat, "that combination needs a color");
                 return false;
             }
         } else {
             fail(seat, "that is not a legal combination of cards");
             return false;
+        }
+
+        if (!color_text.empty()) {
+            chosen_color = parse_color(color_text);
+            if (std::none_of(cards.begin(), cards.end(), [chosen_color](const Card& card) {
+                    return card.color == chosen_color;
+                })) {
+                fail(seat, "choose a color from the cards you played");
+                return false;
+            }
         }
 
         // 最后一张牌只能单出：多张出牌之后手里至少还要留一张。

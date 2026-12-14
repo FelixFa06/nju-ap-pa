@@ -476,6 +476,9 @@ void test_multi_card_plays() {
             CHECK_OR(false, "确定性牌堆没有生效");
             return;
         }
+        fx.line(0, "play R5,R5 blue");
+        CHECK_OR(count_of(fx.broadcast_log(), "PLAYED") == 0,
+                 "同色叠出也不能指定其他颜色");
         fx.line(0, "play R5,R5");
         const auto played = messages_of(fx.broadcast_log(), "PLAYED");
         CHECK_OR(!played.empty() && played.back().get("cards") == "R5,R5",
@@ -495,10 +498,18 @@ void test_multi_card_plays() {
         fx.line(0, "play R5,Y5,G5");
         CHECK_OR(count_of(fx.broadcast_log(), "PLAYED") == 0,
                  "同数不同色三张必须指定颜色");
+        const auto hand = fx.hand_of(0);
+        const auto turns = fx.turns();
+        const auto errors = count_of(fx.log(0), "ERROR");
         fx.line(0, "play R5,Y5,G5 blue");
+        CHECK_OR(count_of(fx.log(0), "ERROR") == errors + 1 &&
+                 count_of(fx.broadcast_log(), "PLAYED") == 0 &&
+                 fx.hand_of(0) == hand && fx.turns() == turns,
+                 "选择叠出牌以外的颜色应报错，并保留手牌和回合");
+        fx.line(0, "play R5,Y5,G5 green");
         const auto played = messages_of(fx.broadcast_log(), "PLAYED");
-        CHECK_OR(!played.empty() && played.back().get("color") == "blue",
-                 "同数不同色三张带颜色应当被接受");
+        CHECK_OR(!played.empty() && played.back().get("color") == "green",
+                 "选择叠出牌中的颜色应当被接受");
     }
 
     // 同色 SK 叠出：出 n 张跳过 n 个玩家。四人局出 2 张，应当轮到座位 3。
