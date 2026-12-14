@@ -43,11 +43,11 @@ cmake --build build -j
 | `docs/protocol.pdf` | 通信协议字段表与可观察语义 |
 
 
-## 彩色终端牌桌
+## 创意拓展：彩色终端牌桌
 
-在想使用牌桌的终端加上 `--pretty`。座位前的 ▶ 标记当前行动者，每位玩家只看到自己的牌面。牌桌按行动追加，终端中可以向上翻看历史。重定向输出或设置 `NO_COLOR=1` 时显示纯文本。
+在想使用可视化牌桌的终端加上 `--pretty`。显示当前出牌方向、玩家座位顺序，座位前的 ▶ 标记当前行动者。每位玩家看到自己的彩色牌面。
 
-用两个终端试一局固定的 +4 质疑和 7 换牌：
+示例测试命令：
 
 ```bash
 # 终端 1
@@ -55,7 +55,3 @@ cmake --build build -j
 # 终端 2
 ./build/uno --pretty --join --room=table --name=Alice
 ```
-
-1. Host 输入 `start`，再输入 `play W4 blue`。两边会显示等待 Alice 决定，Alice 可以看到质疑命令。
-2. Alice 输入 `challenge yes`。Host 出牌时还有红色的 R1，质疑成立，Host 从 6 张变为 10 张。Alice 获得回合，有效颜色为蓝色。
-3. Alice 输入 `play B7`，再输入 `swap 0`。交换后 Host 有 6 张，Alice 有 10 张，可用 `cards` 查看自己的新手牌。
