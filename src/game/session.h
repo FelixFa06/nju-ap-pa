@@ -88,9 +88,7 @@ public:
 
     // 确定性牌堆覆盖（测试与教学演示用）。
     //
-    // 提供之后，start 必须**不洗牌**，严格按给定顺序发牌：座位 0 拿前 7 张，
-    // 座位 1 拿接下来 7 张，以此类推，下一张作为参照牌（引牌），其余按顺序
-    // 作为摸牌堆。给出覆盖时 seed 被忽略。
+    // 首局按指定顺序发牌，后续对局重新洗这副牌。
     void set_deck_override(std::vector<std::string> cards) {
         m_deck_override = std::move(cards);
     }

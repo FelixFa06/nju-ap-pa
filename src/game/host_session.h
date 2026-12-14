@@ -88,6 +88,7 @@ private:
     };
     std::vector<Player> m_players;
     std::map<PeerId, int> m_seat_of;
+    std::vector<std::string> m_previous_deck;
 
     // ---- 牌桌状态（阶段二 + 阶段三拓展规则）---------------------------
     struct GameState {

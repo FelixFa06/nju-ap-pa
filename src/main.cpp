@@ -57,7 +57,7 @@ void print_help(std::ostream &os) {
 		  "      --join        join the local room instead of hosting it\n"
 		  "      --pretty      show the player table and action prompts\n"
 		  "      --seed=SEED   deterministic deck-shuffle seed (for tests)\n"
-		  "      --deck=LIST   fixed deck, comma separated (for tests)\n"
+		  "      --deck=LIST   comma-separated deck, fixed order for the first round\n"
 		  "  -h, --help        display this help and exit\n"
 		  "  -V, --version     output version information and exit\n"
 		  "\n"

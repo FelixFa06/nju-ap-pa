@@ -477,14 +477,16 @@ void HostSession::start_round(std::vector<std::string> deck) {
     m_game.uno_declared.assign(count, false);
     m_game.uno_reportable.assign(count, false);
 
-    if (has_seed())
-        m_game.rng.seed(seed());
-    else
-        m_game.rng.seed(std::random_device{}());
+    const bool first_round = m_previous_deck.empty();
+    if (first_round)
+        m_game.rng.seed(has_seed() ? seed() : std::random_device{}());
 
-    // 给了 --deck 就严格按给定顺序发牌；否则按 seed 确定性洗牌。
-    if (!has_deck_override())
-        std::shuffle(deck.begin(), deck.end(), m_game.rng);
+    if (!first_round || !has_deck_override()) {
+        do {
+            std::shuffle(deck.begin(), deck.end(), m_game.rng);
+        } while (deck == m_previous_deck &&
+                 std::ranges::adjacent_find(deck, std::not_equal_to{}) != deck.end());
+    }
 
     for (int seat = 0; seat < count; ++seat) {
         for (int i = 0; i < 7; ++i)
@@ -494,6 +496,7 @@ void HostSession::start_round(std::vector<std::string> deck) {
     m_game.top = deck[7 * count];
     m_game.discard.push_back(m_game.top);
     m_game.draw_pile.assign(deck.begin() + 7 * count + 1, deck.end());
+    m_previous_deck = std::move(deck);
 
     apply_starter_effect();
 
