@@ -14,12 +14,13 @@ bool use_color(std::ostream& out) {
 std::string card_badge(const std::string& code, bool color) {
     const std::string label = "[" + code + "]";
     if (!color) return label;
-    const char* style = "\033[1;97;45m";
+    // 38;2 sets the foreground RGB, 48;2 sets the background RGB.
+    const char* style = "\033[38;2;255;255;255;48;2;126;34;206m";
     switch (parse_card(code).color) {
-    case 'R': style = "\033[1;97;41m"; break;
-    case 'Y': style = "\033[1;30;103m"; break;
-    case 'G': style = "\033[1;30;102m"; break;
-    case 'B': style = "\033[1;97;44m"; break;
+    case 'R': style = "\033[38;2;255;255;255;48;2;185;28;28m"; break;
+    case 'Y': style = "\033[38;2;17;24;39;48;2;250;204;21m"; break;
+    case 'G': style = "\033[38;2;17;24;39;48;2;74;222;128m"; break;
+    case 'B': style = "\033[38;2;255;255;255;48;2;29;78;216m"; break;
     }
     return style + label + "\033[0m";
 }
