@@ -28,7 +28,7 @@ std::string card_badge(const std::string& code, bool color) {
 std::string action_text(const Message& table, bool mine) {
     const auto action = table.get("action");
     if (action == "challenge") return mine ? "请决定是否质疑 +4 · challenge yes / challenge no" : "正在决定是否质疑 +4";
-    if (action == "swap") return mine ? "请选择换牌对象 · swap <座位号>" : "正在选择换牌对象";
+    if (action == "swap") return mine ? "swap <座位号> 换牌 · swap " + table.get("self") + " 不换" : "正在决定是否换牌";
     if (action == "penalty") return "累计罚抽 " + table.get("pending") + " 张" +
                                     (mine ? " · play 叠加 / draw 接受" : "，等待叠加或接受");
     if (action == "drawn") return mine ? "已摸牌 · play 刚摸到的牌 / pass" : "已摸牌，正在决定是否出牌";
@@ -80,7 +80,9 @@ void Session::show_event(const Message& msg) {
     } else if (type == "SWAP" && msg.has("all")) {
         out() << "所有玩家沿出牌方向传递手牌\n";
     } else if (type == "SWAP" && msg.has("with")) {
-        out() << "#" << msg.get("player") << " 与 #" << msg.get("with") << " 交换了手牌\n";
+        out() << "#" << msg.get("player");
+        if (msg.get("player") == msg.get("with")) out() << " 选择不换牌\n";
+        else out() << " 与 #" << msg.get("with") << " 交换了手牌\n";
     } else if (type == "UNO" || type == "UNOPENALTY") {
         out() << "#" << msg.get("player") << (type == "UNO" ? " 喊出 UNO！" : " 因喊牌规则罚抽 2 张") << "\n";
     } else if (type == "GAMEOVER") {

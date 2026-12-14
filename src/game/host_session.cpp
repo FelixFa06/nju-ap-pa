@@ -1029,23 +1029,17 @@ void HostSession::apply_swap(int seat, int target) {
         fail(seat, "no such player");
         return;
     }
-    if (target == seat) {
-        fail(seat, "choose another player to swap hands with");
-        return;
+    if (target != seat) {
+        std::swap(m_players[seat].hand, m_players[target].hand);
+        send_hand(seat);
+        send_hand(target);
+        mark_one_card(seat);
+        mark_one_card(target);
     }
-
-    const int player = m_game.swap_player;
-    std::swap(m_players[player].hand, m_players[target].hand);
     m_game.waiting_swap = false;
     m_game.swap_player = -1;
-
-    send_hand(player);
-    send_hand(target);
-    mark_one_card(player);
-    mark_one_card(target);
-
-    announce(Message("SWAP").set("player", player).set("with", target));
-    m_game.current = next_seat(player);
+    announce(Message("SWAP").set("player", seat).set("with", target));
+    m_game.current = next_seat(seat);
     broadcast_turn();
 }
 

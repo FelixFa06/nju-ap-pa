@@ -50,7 +50,7 @@ Session::Session(Role role, std::string name, std::istream& in, std::ostream& ou
     add_game_command("challenge", "challenge yes|no",
                      "answer a Wild Draw Four challenge",
                      [this](const Args& args) { return challenge(args); }, 1, 1);
-    add_game_command("swap", "swap <player_id>", "swap hands after playing a 7",
+    add_game_command("swap", "swap <player_id>", "swap after a 7 (your own id keeps your hand)",
                      [this](const Args& args) { return swap(args); }, 1, 1);
     add_game_command("exit", "exit",
                      "abort this round and go back to the lobby",
