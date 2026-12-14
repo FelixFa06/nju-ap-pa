@@ -70,6 +70,7 @@ void HostSession::on_peer_message(PeerId from, const Message& message) {
         else
         {
             const int seat_id = append_player(from, name);
+            m_players[seat_id].pretty = message.get("view") == "table";
             send_to(from, Message("WELCOME").set("id",seat_id).set("name",name));
             announce(show_players());
         }
@@ -282,8 +283,7 @@ void HostSession::send_hand(int seat) {
     if (seat < 0 || seat >= static_cast<int>(m_players.size())) return;
     const std::string cards = hand_cards(seat);
     if (!m_players[seat].who.valid()) {
-        out() << "HAND cards=" << cards << "\n";
-        out().flush();
+        show_event(Message("HAND").set("cards", cards));
     } else {
         send_to(m_players[seat].who, Message("HAND").set("cards", cards));
     }
@@ -292,8 +292,7 @@ void HostSession::send_hand(int seat) {
 void HostSession::announce(Message message) {
     // host 自己不在 EventLoop 的 peers 里，broadcast() 不会回显给自己；
     // 这里先打印一份，再投递给所有客户端。
-    out() << message.serialize() << "\n";
-    out().flush();
+    show_event(message);
     broadcast(std::move(message));
 }
 
@@ -304,6 +303,35 @@ void HostSession::broadcast_turn() {
     turn.set("direction", m_game.direction);
     if (m_game.pending > 0) turn.set("pending", m_game.pending);
     announce(std::move(turn));
+    publish_table();
+}
+
+// A table is sent at a decision boundary, after private HAND updates.
+void HostSession::publish_table() {
+    if (!pretty() && std::none_of(m_players.begin(), m_players.end(),
+                                 [](const Player& p) { return p.pretty; })) return;
+
+    Message table("TABLE");
+    table.set("top", m_game.top).set("color", color_name(m_game.active_color))
+         .set("direction", m_game.direction).set("pending", m_game.pending)
+         .set("player", m_game.current);
+    std::string action = "play";
+    if (m_game.waiting_challenge) action = "challenge";
+    else if (m_game.waiting_swap) action = "swap";
+    else if (m_game.pending > 0) action = "penalty";
+    else if (m_game.drew_this_turn) action = "drawn";
+    table.set("action", action);
+    table.set("count", static_cast<int>(m_players.size()));
+    for (int seat = 0; seat < static_cast<int>(m_players.size()); ++seat) {
+        const auto key = std::to_string(seat);
+        table.set("name" + key, m_players[seat].name);
+        table.set("size" + key, static_cast<int>(m_players[seat].hand.size()));
+    }
+    if (pretty()) show_event(table.set("self", 0));
+    for (int seat = 1; seat < static_cast<int>(m_players.size()); ++seat) {
+        if (m_players[seat].pretty)
+            send_to(m_players[seat].who, table.set("self", seat));
+    }
 }
 
 void HostSession::reset_game() {
@@ -695,6 +723,7 @@ bool HostSession::apply_play(int seat, const std::string& cards_text,
     played.set("player", seat).set("cards", join_cards(texts));
     if (chosen_color != 0) played.set("color", color_name(chosen_color));
     announce(played);
+    if (m_players[seat].who.valid()) send_hand(seat);
 
     m_game.drew_this_turn = false;
     m_game.drawn_card.clear();
@@ -736,6 +765,7 @@ bool HostSession::apply_play(int seat, const std::string& cards_text,
                      .set("ask", "w4")
                      .set("cards", 4)
                      .set("color", color_name(chosen_color)));
+        publish_table();
         return true;
     }
 
@@ -804,6 +834,7 @@ void HostSession::open_seven_window(int seat) {
     m_game.waiting_swap = true;
     m_game.swap_player = seat;
     announce(Message("SWAP").set("player", seat).set("waiting", "yes"));
+    publish_table();
 }
 
 void HostSession::apply_draw(int seat) {
@@ -914,6 +945,7 @@ void HostSession::apply_uno(int seat, int target) {
             draw_into_hand(target, 2);
             mark_one_card(target);
             send_hand(target);
+            publish_table();
         }
         return;
     }
@@ -926,6 +958,7 @@ void HostSession::apply_uno(int seat, int target) {
         m_game.uno_declared[target] = false;
         m_game.uno_reportable[target] = false;
         send_hand(target);
+        publish_table();
     } else {
         fail(seat, "the UNO report is not valid");
     }
@@ -1032,7 +1065,8 @@ Session::Result HostSession::play(const Args& args) {
 }
 
 Session::Result HostSession::cards(const Args&) {
-    send_hand(0);
+    if (pretty()) show_pretty_hand();
+    else send_hand(0);
     return Result::Continue;
 }
 

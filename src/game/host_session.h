@@ -74,10 +74,12 @@ protected:
     Result swap(const Args& args) override;
 
 private:
+    const std::vector<std::string>& own_hand() const override { return m_players.front().hand; }
     std::unique_ptr<Server> m_server;
     std::string m_room_path;
     struct Player
     {
+        bool pretty = false;
         PeerId who;
         std::string name;
         std::vector<std::string> hand;
@@ -130,6 +132,7 @@ private:
     // 广播给所有客户端，同时打印到 host 自己的终端（host 也是玩家）。
     void announce(Message message);
     void broadcast_turn();
+    void publish_table();
 
     void reset_game();
     void start_round(std::vector<std::string> deck);

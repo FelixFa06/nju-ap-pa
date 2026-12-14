@@ -103,11 +103,18 @@ public:
     bool prompt_enabled() const { return m_prompt; }
     void set_prompt_enabled(bool enabled) { m_prompt = enabled; }
 
+    void set_pretty(bool enabled) { m_pretty = enabled; }
+    bool pretty() const { return m_pretty; }
+
     void print_help() const;
     void info(const std::string& message) const;
     void error(const std::string& message) const;
 
 protected:
+    void show_event(const Message& message);
+    virtual const std::vector<std::string>& own_hand() const = 0;
+    void show_pretty_hand() const;
+
     using Handler = std::function<Result(const Args& args)>;
 
     struct Command {
@@ -186,6 +193,7 @@ private:
     std::istream& m_in;
     std::ostream& m_out;
     EventLoop m_loop;
+    bool m_pretty = false;
     bool m_stdin_is_console = false;
     bool m_prompt = true;
     bool m_prompt_pending = false;

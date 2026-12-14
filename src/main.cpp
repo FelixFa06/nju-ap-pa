@@ -23,6 +23,7 @@ constexpr const char *kDefaultRoom = "uno";
 struct Options {
 	std::string name;               // 为空时使用默认值
 	std::string room = kDefaultRoom; // 本地房间名
+	bool pretty = false;
 	bool join = false;              // 以客户端身份加入本地房间
 	std::string hostAddr;           // 非空表示连接远程主机（彩蛋）
 	bool hostGiven = false;         // 是否显式提供了 --host
@@ -54,6 +55,7 @@ void print_help(std::ostream &os) {
 		  "                      hostname as a client)\n"
 		  "      --room=NAME   local room name (default: \"uno\")\n"
 		  "      --join        join the local room instead of hosting it\n"
+		  "      --pretty      show the player table and action prompts\n"
 		  "      --seed=SEED   deterministic deck-shuffle seed (for tests)\n"
 		  "      --deck=LIST   fixed deck, comma separated (for tests)\n"
 		  "  -h, --help        display this help and exit\n"
@@ -109,6 +111,7 @@ bool parse_args(int argc, char **argv, Options &opt, bool &exiting) {
 		OPT_JOIN,
 		OPT_TCP,
 		OPT_DECK,
+		OPT_PRETTY,
 	};
 	static const struct option longOptions[] = {
 		{"name", required_argument, nullptr, 'n'},
@@ -118,6 +121,7 @@ bool parse_args(int argc, char **argv, Options &opt, bool &exiting) {
 		{"port", required_argument, nullptr, OPT_PORT},
 		{"tcp", optional_argument, nullptr, OPT_TCP},
 		{"seed", required_argument, nullptr, OPT_SEED},
+		{"pretty", no_argument, nullptr, OPT_PRETTY},
 		{"deck", required_argument, nullptr, OPT_DECK},
 		{"help", no_argument, nullptr, 'h'},
 		{"version", no_argument, nullptr, 'V'},
@@ -196,6 +200,9 @@ bool parse_args(int argc, char **argv, Options &opt, bool &exiting) {
 			opt.seedGiven = true;
 			break;
 		}
+		case OPT_PRETTY:
+			opt.pretty = true;
+			break;
 		case OPT_DECK:
 			opt.deck = optarg;
 			break;
@@ -257,6 +264,7 @@ int main(int argc, char **argv) {
 		if (opt.name.empty())
 			opt.name = default_client_name();
 		uno::ClientSession session(opt.name);
+		session.set_pretty(opt.pretty);
 		if (opt.seedGiven)
 			session.set_seed(opt.seed);
 		if (!opt.deck.empty())
@@ -282,6 +290,7 @@ int main(int argc, char **argv) {
 	if (opt.name.empty())
 		opt.name = "Host";
 	uno::HostSession session(opt.name);
+	session.set_pretty(opt.pretty);
 	if (opt.seedGiven)
 		session.set_seed(opt.seed);
 	if (!opt.deck.empty())

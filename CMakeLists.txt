@@ -24,6 +24,7 @@ set(UNO_CORE_SOURCES
     src/protocol/net.cpp
     src/protocol/unix.cpp
     src/protocol/loop.cpp
+    src/game/table_view.cpp
     src/game/session.cpp
     src/game/host_session.cpp
     src/game/client_session.cpp

@@ -55,6 +55,7 @@ protected:
     Result swap(const Args& args) override;
 
 private:
+    const std::vector<std::string>& own_hand() const override { return m_hand; }
     PeerId m_host;
 
     // 本地视图：只保存主机主动发给自己的私有/公开信息。

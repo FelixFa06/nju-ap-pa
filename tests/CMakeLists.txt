@@ -87,3 +87,10 @@ endif()
 add_executable(uno_score score_tool.cpp)
 target_link_libraries(uno_score PRIVATE uno_core)
 target_include_directories(uno_score PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME pretty_table
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/pretty_table_test.py
+                     $<TARGET_FILE:uno>)
+endif()

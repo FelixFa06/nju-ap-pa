@@ -140,8 +140,7 @@ void Session::deliver_peer_line(PeerId from, const std::string& line) {
     if (message.type.empty()) return;
 
     // 回显：玩家能看到主机/对端说了什么，测试与日志也依赖它。
-    m_out << message.serialize() << "\n";
-    m_out.flush();
+    if (!pretty() || m_role == Role::Client) show_event(message);
 
     // 客户端没有别的信息来源，所以 START/GAMEOVER/ABORTED 由框架搬运阶段；
     // host 自己决定什么时候开局（start 命令里调用 enter_game()）。

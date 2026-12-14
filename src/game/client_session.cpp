@@ -64,6 +64,7 @@ void ClientSession::on_connected() {
     // info("TODO(client): send JOIN name=" + session_name());
     Message message("JOIN");
     message.set("name", session_name());
+    if (pretty()) message.set("view", "table");
     send_to_host(std::move(message));
 }
 
@@ -117,6 +118,10 @@ Session::Result ClientSession::play(const Args& args) {
 }
 
 Session::Result ClientSession::cards(const Args&) {
+    if (pretty()) {
+        show_pretty_hand();
+        return Result::Continue;
+    }
     out() << "HAND cards=" << join_cards(m_hand) << "\n";
     out().flush();
     return Result::Continue;
