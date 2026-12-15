@@ -110,6 +110,11 @@ Session::Result ClientSession::rename(const Args& args) {
     return Result::Continue;
 }
 
+Session::Result ClientSession::rank() {
+    send_to_host(Message("RANK"));
+    return Result::Continue;
+}
+
 Session::Result ClientSession::play(const Args& args) {
     Message message("PLAY");
     message.set("cards", args[1]);

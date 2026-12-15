@@ -46,6 +46,7 @@ protected:
     bool send_to_host(Message message);
 
     Result rename(const Args& args) override;
+    Result rank() override;
     Result play(const Args& args) override;
     Result cards(const Args& args) override;
     Result sort_hand() override;

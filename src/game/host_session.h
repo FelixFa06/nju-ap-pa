@@ -65,6 +65,7 @@ protected:
 
     // ---- 与 client 共有的命令，host 侧实现 -----------------------------
     Result rename(const Args& args) override;
+    Result rank() override;
     Result play(const Args& args) override;
     Result cards(const Args& args) override;
     Result sort_hand() override;
@@ -83,11 +84,13 @@ private:
         bool pretty = false;
         PeerId who;
         std::string name;
+        int score = 0;
         std::vector<std::string> hand;
         Player(PeerId _who, std::string _name)
             : who(_who), name(std::move(_name)) {}
     };
     std::vector<Player> m_players;
+    int m_rounds_played = 0;
     std::map<PeerId, int> m_seat_of;
     std::vector<std::string> m_previous_deck;
 
@@ -131,6 +134,7 @@ private:
     void fail(int seat, const std::string& message);
     std::string hand_cards(int seat) const;
     void send_hand(int seat, bool sorted = false);
+    void send_rank(int seat);
     // 广播给所有客户端，同时打印到 host 自己的终端（host 也是玩家）。
     void announce(Message message);
     void broadcast_turn();

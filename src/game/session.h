@@ -148,6 +148,7 @@ protected:
     // host 与 client 共有的命令主体。只由命令表调用，因此不对外公开；
     // HostSession 另外实现自己的 start / kick。
     virtual Result rename(const Args& args) = 0;
+    virtual Result rank() = 0;
     virtual Result play(const Args& args) = 0;
     virtual Result cards(const Args& args) = 0;
     virtual Result sort_hand() = 0;

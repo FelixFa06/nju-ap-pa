@@ -21,6 +21,8 @@ Session::Session(Role role, std::string name, std::istream& in, std::ostream& ou
                       });
     add_lobby_command("rename", "rename <name>", "change your own name",
                       [this](const Args& args) { return rename(args); }, 1, 1);
+    const auto show_rank = [this](const Args&) { return rank(); };
+    add_lobby_command("rank", "rank", "show the room leaderboard", show_rank);
     add_lobby_command("exit", "exit", "leave the lobby and quit the program",
                       [](const Args&) { return Result::Quit; });
     add_lobby_command("quit", "quit", "same as exit",
@@ -41,6 +43,7 @@ Session::Session(Role role, std::string name, std::istream& in, std::ostream& ou
                      [this](const Args& args) { return cards(args); }, 0, 0);
     add_game_command("sort", "sort", "sort your hand by color and face",
                      [this](const Args&) { return sort_hand(); });
+    add_game_command("rank", "rank", "show the room leaderboard", show_rank);
     add_game_command("draw", "draw", "draw one card",
                      [this](const Args& args) { return draw(args); }, 0, 0);
     add_game_command("pass", "pass",
@@ -142,7 +145,9 @@ void Session::deliver_peer_line(PeerId from, const std::string& line) {
     if (message.type.empty()) return;
 
     // 回显：玩家能看到主机/对端说了什么，测试与日志也依赖它。
-    if (!pretty() || m_role == Role::Client) show_event(message);
+    if (m_role == Role::Client) show_event(message);
+    else if (!pretty() && message.type != "RANK")
+        m_out << message.serialize() << "\n" << std::flush;
 
     // 客户端没有别的信息来源，所以 START/GAMEOVER/ABORTED 由框架搬运阶段；
     // host 自己决定什么时候开局（start 命令里调用 enter_game()）。

@@ -93,8 +93,8 @@ void HostSession::on_peer_message(PeerId from, const Message& message) {
             announce(show_players());
         }
     }
-    else if (message.type == "PLAY" || message.type == "DRAW" ||
-             message.type == "SORT" ||
+    else if (message.type == "RANK" || message.type == "SORT" ||
+             message.type == "PLAY" || message.type == "DRAW" ||
              message.type == "PASS" || message.type == "UNO" ||
              message.type == "CHALLENGE" || message.type == "SWAP")
     {
@@ -102,6 +102,10 @@ void HostSession::on_peer_message(PeerId from, const Message& message) {
         if (seat < 0)
         {
             send_to(from, Message("ERROR").set("msg", "you have not joined the room"));
+            return;
+        }
+        if (message.type == "RANK") {
+            send_rank(seat);
             return;
         }
         if (phase() != Phase::Game)
@@ -296,6 +300,18 @@ void HostSession::send_hand(int seat, bool sorted) {
     } else {
         show_event(hand);
     }
+}
+
+void HostSession::send_rank(int seat) {
+    Message ranking("RANKING");
+    ranking.set("self", seat).set("rounds", m_rounds_played)
+           .set("count", static_cast<int>(m_players.size()));
+    for (int i = 0; i < static_cast<int>(m_players.size()); ++i) {
+        const auto key = std::to_string(i);
+        ranking.set("name" + key, m_players[i].name).set("score" + key, m_players[i].score);
+    }
+    if (seat == 0) show_event(ranking);
+    else send_to(m_players[seat].who, std::move(ranking));
 }
 
 void HostSession::announce(Message message) {
@@ -1065,12 +1081,23 @@ void HostSession::apply_swap(int seat, int target) {
 
 void HostSession::finish_round(int winner) {
     int points = 0;
-    for (int seat = 0; seat < static_cast<int>(m_players.size()); ++seat)
-        if (seat != winner) points += hand_value(m_players[seat].hand);
+    for (int seat = 0; seat < static_cast<int>(m_players.size()); ++seat) {
+        if (seat == winner) continue;
+        const int loss = hand_value(m_players[seat].hand);
+        m_players[seat].score -= loss;
+        points += loss;
+    }
+    m_players[winner].score += points;
+    ++m_rounds_played;
 
     announce(Message("GAMEOVER").set("winner", winner).set("points", points));
     reset_game();
     return_to_lobby();
+}
+
+Session::Result HostSession::rank() {
+    send_rank(0);
+    return Result::Continue;
 }
 
 Session::Result HostSession::play(const Args& args) {

@@ -1,7 +1,9 @@
 #include "game/session.h"
 #include "game/cards.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <iomanip>
 #include <unistd.h>
 
 namespace uno {
@@ -23,6 +25,50 @@ std::string card_badge(const std::string& code, bool color) {
     case 'B': style = "\033[38;2;255;255;255;48;2;29;78;216m"; break;
     }
     return style + label + "\033[0m";
+}
+
+void show_ranking(std::ostream& out, const Message& msg, bool color) {
+    struct Entry { int seat; long long score; };
+    std::vector<Entry> rows;
+    long long peak = 1;
+    const int count = msg.get_int("count");
+    for (int i = 0; i < count; ++i) {
+        const auto key = "score" + std::to_string(i);
+        if (!msg.has(key)) return;
+        const long long score = msg.get_int(key);
+        rows.push_back({i, score});
+        peak = std::max(peak, std::abs(score));
+    }
+    std::ranges::stable_sort(rows, std::greater{}, &Entry::score);
+
+    const int rounds = msg.get_int("rounds");
+    const int self = msg.get_int("self");
+    out << "\n── UNO 积分榜 ──  已结算 " << rounds << " 局\n"
+        << " 名次    总分   -         0         +   玩家\n";
+    const char* medals[] = {"\033[38;2;17;24;39;48;2;250;204;21m",
+                            "\033[38;2;17;24;39;48;2;203;213;225m",
+                            "\033[38;2;17;24;39;48;2;253;164;94m"};
+    constexpr int width = 10;
+    const std::string space(width, ' ');
+    int place = 0;
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const auto [seat, score] = rows[i];
+        if (i == 0 || score != rows[i - 1].score) place = static_cast<int>(i) + 1;
+        const bool medal = color && rounds > 0 && place <= 3;
+        out << " " << (medal ? medals[place - 1] : "") << " " << std::setw(2)
+            << place << " " << (medal ? "\033[0m" : "")
+            << std::setw(8) << ((score > 0 ? "+" : "") + std::to_string(score)) << "   ";
+
+        const int length = (std::abs(score) * width + peak - 1) / peak;
+        std::string bar;
+        if (color && score) bar = score > 0 ? "\033[38;2;34;197;94m" : "\033[38;2;248;95;95m";
+        for (int j = 0; j < length; ++j) bar += "█";
+        if (color && score) bar += "\033[0m";
+        const std::string padding(width - length, ' ');
+        out << (score < 0 ? padding + bar : space) << "│" << (score > 0 ? bar + padding : space)
+            << "   #" << seat << " " << msg.get("name" + std::to_string(seat))
+            << (seat == self ? "（你）" : "") << "\n";
+    }
 }
 
 std::string action_text(const Message& table, bool mine) {
@@ -57,7 +103,9 @@ void Session::show_pretty_hand() const {
 
 void Session::show_event(const Message& msg) {
     const auto& type = msg.type;
-    if (!pretty()) {
+    if (type == "RANKING") {
+        show_ranking(out(), msg, pretty() && use_color(out()));
+    } else if (!pretty()) {
         out() << msg.serialize() << "\n";
     } else if (type == "TABLE") {
         const int self = msg.get_int("self");
