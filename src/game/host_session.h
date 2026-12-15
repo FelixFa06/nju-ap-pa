@@ -67,6 +67,7 @@ protected:
     Result rename(const Args& args) override;
     Result play(const Args& args) override;
     Result cards(const Args& args) override;
+    Result sort_hand() override;
     Result draw(const Args& args) override;
     Result pass(const Args& args) override;
     Result uno(const Args& args) override;
@@ -129,7 +130,7 @@ private:
 
     void fail(int seat, const std::string& message);
     std::string hand_cards(int seat) const;
-    void send_hand(int seat);
+    void send_hand(int seat, bool sorted = false);
     // 广播给所有客户端，同时打印到 host 自己的终端（host 也是玩家）。
     void announce(Message message);
     void broadcast_turn();
@@ -145,6 +146,7 @@ private:
     bool apply_play(int seat, const std::string& cards_text,
                     const std::string& color_text);
     void apply_draw(int seat);
+    void apply_sort(int seat);
     void apply_pass(int seat);
     void apply_uno(int seat, int target);
     void apply_challenge(int seat, bool accept);

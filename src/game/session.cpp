@@ -39,6 +39,8 @@ Session::Session(Role role, std::string name, std::istream& in, std::ostream& ou
                      [this](const Args& args) { return play(args); }, 1, 2);
     add_game_command("cards", "cards", "show your hand",
                      [this](const Args& args) { return cards(args); }, 0, 0);
+    add_game_command("sort", "sort", "sort your hand by color and face",
+                     [this](const Args&) { return sort_hand(); });
     add_game_command("draw", "draw", "draw one card",
                      [this](const Args& args) { return draw(args); }, 0, 0);
     add_game_command("pass", "pass",

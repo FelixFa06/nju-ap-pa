@@ -78,6 +78,7 @@ void ClientSession::on_peer_message(PeerId, const Message& message) {
         m_seat = message.get_int("id", -1);
     } else if (message.type == "HAND") {
         m_hand = split_card_list(message.get("cards"));
+        if (pretty() && message.has("sorted")) show_pretty_hand();
     } else if (message.type == "TURN") {
         m_current = message.get_int("player", -1);
         m_top = message.get("top");
@@ -124,6 +125,11 @@ Session::Result ClientSession::cards(const Args&) {
     }
     out() << "HAND cards=" << join_cards(m_hand) << "\n";
     out().flush();
+    return Result::Continue;
+}
+
+Session::Result ClientSession::sort_hand() {
+    send_to_host(Message("SORT"));
     return Result::Continue;
 }
 

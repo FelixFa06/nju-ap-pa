@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <random>
+#include <string_view>
 #include <utility>
 
 namespace uno {
@@ -93,6 +94,7 @@ void HostSession::on_peer_message(PeerId from, const Message& message) {
         }
     }
     else if (message.type == "PLAY" || message.type == "DRAW" ||
+             message.type == "SORT" ||
              message.type == "PASS" || message.type == "UNO" ||
              message.type == "CHALLENGE" || message.type == "SWAP")
     {
@@ -110,6 +112,8 @@ void HostSession::on_peer_message(PeerId from, const Message& message) {
 
         if (message.type == "PLAY")
             apply_play(seat, message.get("cards"), message.get("color"));
+        else if (message.type == "SORT")
+            apply_sort(seat);
         else if (message.type == "DRAW")
             apply_draw(seat);
         else if (message.type == "PASS")
@@ -279,13 +283,18 @@ std::string HostSession::hand_cards(int seat) const {
     return join_cards(m_players[seat].hand);
 }
 
-void HostSession::send_hand(int seat) {
+void HostSession::send_hand(int seat, bool sorted) {
     if (seat < 0 || seat >= static_cast<int>(m_players.size())) return;
-    const std::string cards = hand_cards(seat);
-    if (!m_players[seat].who.valid()) {
-        show_event(Message("HAND").set("cards", cards));
+    const auto& player = m_players[seat];
+    Message hand("HAND");
+    hand.set("cards", hand_cards(seat));
+    if (player.who.valid()) {
+        if (sorted && player.pretty) hand.set("sorted", "yes");
+        send_to(player.who, std::move(hand));
+    } else if (sorted && pretty()) {
+        show_pretty_hand();
     } else {
-        send_to(m_players[seat].who, Message("HAND").set("cards", cards));
+        show_event(hand);
     }
 }
 
@@ -840,6 +849,14 @@ void HostSession::open_seven_window(int seat) {
     publish_table();
 }
 
+void HostSession::apply_sort(int seat) {
+    std::ranges::sort(m_players[seat].hand, {}, [](const std::string& code) {
+        const auto card = parse_card(code);
+        return std::pair{std::string_view("RYGBW").find(card.color), card.face};
+    });
+    send_hand(seat, true);
+}
+
 void HostSession::apply_draw(int seat) {
     if (m_game.waiting_challenge) {
         fail(seat, "answer the +4 challenge first");
@@ -1064,6 +1081,11 @@ Session::Result HostSession::play(const Args& args) {
 Session::Result HostSession::cards(const Args&) {
     if (pretty()) show_pretty_hand();
     else send_hand(0);
+    return Result::Continue;
+}
+
+Session::Result HostSession::sort_hand() {
+    apply_sort(0);
     return Result::Continue;
 }
 

@@ -40,7 +40,18 @@ std::string action_text(const Message& table, bool mine) {
 void Session::show_pretty_hand() const {
     out() << "手牌   ";
     const bool color = use_color(out());
-    for (const auto& card : own_hand()) out() << " " << card_badge(card, color);
+    const auto& hand = own_hand();
+    const std::string* drawn = nullptr;
+    if (!m_highlighted_card.empty()) {
+        for (const auto& card : hand)
+            if (card == m_highlighted_card) drawn = &card;
+    }
+    for (const auto& card : hand)
+        if (&card != drawn) out() << " " << card_badge(card, color);
+    if (drawn) {
+        out() << (color ? "  │ \033[1m新摸 →\033[0m " : "  │ 新摸 → ")
+              << card_badge(*drawn, color);
+    }
     out() << "\n" << std::flush;
 }
 
@@ -51,6 +62,10 @@ void Session::show_event(const Message& msg) {
     } else if (type == "TABLE") {
         const int self = msg.get_int("self");
         const int actor = msg.get_int("player");
+        if (self != actor || msg.get("action") != "drawn")
+            m_highlighted_card.clear();
+        else if (m_highlighted_card.empty() && !own_hand().empty())
+            m_highlighted_card = own_hand().back();
         out() << "\n── UNO 牌桌 ──  " << (msg.get_int("direction") == 1 ? "顺时针 →" : "逆时针 ←") << "\n";
         for (int i = 0; i < msg.get_int("count"); ++i) {
             const auto key = std::to_string(i);

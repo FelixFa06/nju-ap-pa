@@ -150,6 +150,7 @@ protected:
     virtual Result rename(const Args& args) = 0;
     virtual Result play(const Args& args) = 0;
     virtual Result cards(const Args& args) = 0;
+    virtual Result sort_hand() = 0;
     virtual Result draw(const Args& args) = 0;
     virtual Result pass(const Args& args) = 0;
     virtual Result uno(const Args& args) = 0;
@@ -192,6 +193,7 @@ private:
     std::ostream& m_out;
     EventLoop m_loop;
     bool m_pretty = false;
+    std::string m_highlighted_card;
     bool m_stdin_is_console = false;
     bool m_prompt = true;
     bool m_prompt_pending = false;

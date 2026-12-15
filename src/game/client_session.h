@@ -48,6 +48,7 @@ protected:
     Result rename(const Args& args) override;
     Result play(const Args& args) override;
     Result cards(const Args& args) override;
+    Result sort_hand() override;
     Result draw(const Args& args) override;
     Result pass(const Args& args) override;
     Result uno(const Args& args) override;
